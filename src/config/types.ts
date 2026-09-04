@@ -31,7 +31,11 @@ export interface LargeAmountAlert {
   argName: string;
   /** Threshold in the token's base units, as a decimal string (BigInt-safe). */
   thresholdRaw: string;
-  /** Human label for the alert message, e.g. "TPY (8 decimals)". */
+  /** Decimals of the token the amount is denominated in — used to render a real
+   * human-readable amount (via ethers.formatUnits) in alert messages, rather than
+   * showing the raw base-unit integer or parsing decimals out of a label string. */
+  decimals: number;
+  /** Short display name for the alert message, e.g. "TPY". */
   label: string;
 }
 

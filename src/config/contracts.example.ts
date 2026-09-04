@@ -28,7 +28,8 @@ const tpyStaking: ContractConfig = {
       // scripts/compute-withdraw-threshold.ts. Re-run it and update this value
       // whenever "large" should mean something different.
       thresholdRaw: '12815459641543', // ~128,154.6 TPY at 8 decimals
-      label: 'TPY (8 decimals)',
+      decimals: 8,
+      label: 'TPY',
     },
   ],
   stateReads: [
