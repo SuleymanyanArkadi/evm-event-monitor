@@ -17,13 +17,22 @@ export interface MulticallResult {
   error?: string;
 }
 
+export interface MulticallReadResult {
+  blockNumber: bigint;
+  blockHash: string;
+  results: MulticallResult[];
+}
+
 const multicall3Abi = loadAbi('Multicall3.json');
 
 /**
- * Thin wrapper around Multicall3's aggregate3, which — unlike the older
- * aggregate — takes an `allowFailure` flag per call. Each call is decoded
- * independently, so one contract read reverting (e.g. a removed pool id) doesn't
- * take down the rest of the batch; it just comes back as a `success: false` entry.
+ * Thin wrapper around Multicall3's tryBlockAndAggregate: like aggregate3, every
+ * call is decoded independently (one contract read reverting — e.g. a removed
+ * pool id — doesn't take down the rest of the batch), but it also returns the
+ * exact block number/hash the reads were made at, atomically with the reads
+ * themselves. That's what state_snapshots needs: a snapshot's block number has to
+ * be the block the values actually came from, not a separately-fetched
+ * getBlockNumber() that could race a new block landing in between.
  */
 export class MulticallClient {
   private readonly contract: Contract;
@@ -32,20 +41,18 @@ export class MulticallClient {
     this.contract = new Contract(multicallAddress, multicall3Abi, provider);
   }
 
-  async read(calls: MulticallCall[]): Promise<MulticallResult[]> {
+  async read(calls: MulticallCall[]): Promise<MulticallReadResult> {
     const interfaces = calls.map((c) => new Interface(c.abi));
-    const call3s = calls.map((c, i) => ({
+    const rawCalls = calls.map((c, i) => ({
       target: c.target,
-      allowFailure: true,
       callData: interfaces[i]!.encodeFunctionData(c.function, c.args ?? []),
     }));
 
-    const raw = (await withRetry(() => this.contract.aggregate3!.staticCall(call3s))) as {
-      success: boolean;
-      returnData: string;
-    }[];
+    const [blockNumber, blockHash, raw] = (await withRetry(() =>
+      this.contract.tryBlockAndAggregate!.staticCall(false, rawCalls),
+    )) as [bigint, string, { success: boolean; returnData: string }[]];
 
-    return calls.map((call, i) => {
+    const results = calls.map((call, i) => {
       const result = raw[i]!;
       if (!result.success) {
         return { label: call.label, success: false, error: 'call reverted' };
@@ -64,5 +71,7 @@ export class MulticallClient {
         };
       }
     });
+
+    return { blockNumber, blockHash, results };
   }
 }

@@ -21,6 +21,7 @@ const chainConfig: ChainConfig = {
   backfillBufferBlocks: 100,
   maxBlockRange: 2_000, // small on purpose: forces multiple ticks over this range
   pollIntervalMs: 1_000,
+  snapshotIntervalMs: 60_000,
   multicallAddress: '0xcA11bde05977b3631167028862bE2a173976CA11',
 };
 

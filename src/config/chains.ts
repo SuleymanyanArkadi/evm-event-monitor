@@ -13,6 +13,7 @@ export const chains: ChainConfig[] = [
     backfillBufferBlocks: 100,
     maxBlockRange: 5_000,
     pollIntervalMs: 12_000,
+    snapshotIntervalMs: 60_000,
     multicallAddress: MULTICALL3_ADDRESS,
   },
   // Arbitrum One goes here once TPYStaking's address on that chain is confirmed —
@@ -27,6 +28,7 @@ export const chains: ChainConfig[] = [
   //   backfillBufferBlocks: 500,
   //   maxBlockRange: 10_000,
   //   pollIntervalMs: 3_000,
+  //   snapshotIntervalMs: 60_000,
   //   multicallAddress: MULTICALL3_ADDRESS,
   // },
 ];

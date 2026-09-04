@@ -13,6 +13,7 @@ import {
   insertProcessedBlocks,
   pruneBlocksBelow,
 } from '../db/processedBlocksRepo.js';
+import { deleteSnapshotsAbove } from '../db/snapshotsRepo.js';
 import {
   buildContractRuntimes,
   decodeLogs,
@@ -242,7 +243,7 @@ export class SyncLoop {
 
     await prisma.$transaction(async (tx) => {
       await deleteEventsAbove(chainId, ancestor, tx);
-      await tx.stateSnapshot.deleteMany({ where: { chainId, blockNumber: { gt: ancestor } } });
+      await deleteSnapshotsAbove(chainId, ancestor, tx);
       await deleteBlocksAbove(chainId, ancestor, tx);
       await saveCursor(
         chainId,

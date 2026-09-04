@@ -17,6 +17,10 @@ export interface ChainConfig {
   maxBlockRange: number;
   /** How often the live sync loop polls for a new head, in ms. */
   pollIntervalMs: number;
+  /** How often the multicall state-snapshot loop runs, in ms — independent of
+   * pollIntervalMs since snapshotting is a much lighter-weight, less
+   * time-sensitive operation than event indexing. */
+  snapshotIntervalMs: number;
   /** Multicall3 deployment on this chain (same address on nearly every EVM chain). */
   multicallAddress: string;
 }

@@ -21,6 +21,7 @@ const chainConfig: ChainConfig = {
   backfillBufferBlocks: 5,
   maxBlockRange: 100,
   pollIntervalMs: 1_000,
+  snapshotIntervalMs: 60_000,
   multicallAddress: '0xcA11bde05977b3631167028862bE2a173976CA11',
 };
 
