@@ -1,0 +1,69 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: evm_monitor
+      POSTGRES_PASSWORD: evm_monitor
+      POSTGRES_DB: evm_monitor
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U evm_monitor']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    env_file: .env
+    command: ['npx', 'prisma', 'migrate', 'deploy']
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  indexer:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    env_file: .env
+    command: ['node', 'dist/run-indexer.js']
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    env_file: .env
+    command: ['node', 'dist/run-api.js']
+    ports:
+      - '3000:3000'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Opt-in: `docker compose --profile bot up` (or `docker compose up` with
+  # COMPOSE_PROFILES=bot). Left out of the default `docker compose up` so anyone
+  # reading the repo can see it running without first getting a Telegram bot
+  # token — see PLAN.md's docker-compose profiles decision.
+  bot:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    env_file: .env
+    command: ['node', 'dist/run-bot.js']
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    profiles: ['bot']
+
+volumes:
+  pgdata:
