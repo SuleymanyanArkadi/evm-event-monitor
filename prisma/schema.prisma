@@ -1,0 +1,120 @@
+// Config (src/config/*) is the source of truth for which chains/contracts exist.
+// This schema only stores what the indexer has *observed*: events, snapshots, cursors,
+// and Telegram subscriptions. See PLAN.md ("Database schema") for the full rationale.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// One row per chain. Tracks how far the sync loop has progressed and whether it has
+/// caught up to `head - confirmations` (LIVE mode) or is still catching up (BACKFILL mode).
+model IndexerCursor {
+  chainId       BigInt   @id @map("chain_id")
+  lastBlock     BigInt   @map("last_block")
+  /// Null while in BACKFILL mode. Set the first time LIVE mode is entered, then kept
+  /// current by the reorg-handling code path.
+  lastBlockHash String?  @map("last_block_hash")
+  /// Recomputed every sync tick: head - lastBlock <= confirmations + buffer.
+  /// Not a one-way flag — a long outage can legitimately drop a chain back to false.
+  caughtUp      Boolean  @default(false) @map("caught_up")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("indexer_cursor")
+}
+
+/// Rolling window of recently processed block headers, used only in LIVE mode to detect
+/// reorgs via parentHash comparison. Pruned to `confirmations + buffer` blocks per chain —
+/// this is deliberately not a full block history (see PLAN.md, BACKFILL vs LIVE).
+model ProcessedBlock {
+  chainId     BigInt   @map("chain_id")
+  blockNumber BigInt   @map("block_number")
+  blockHash   String   @map("block_hash")
+  parentHash  String   @map("parent_hash")
+  processedAt DateTime @default(now()) @map("processed_at")
+
+  @@id([chainId, blockNumber])
+  @@map("processed_blocks")
+}
+
+/// A decoded EVM log. Uniqueness on (chainId, txHash, logIndex) is what makes
+/// reprocessing a block (restart, retry) safe: INSERT ... ON CONFLICT DO NOTHING.
+model Event {
+  id              BigInt   @id @default(autoincrement())
+  chainId         BigInt   @map("chain_id")
+  contractAddress String   @map("contract_address")
+  eventName       String   @map("event_name")
+  blockNumber     BigInt   @map("block_number")
+  blockHash       String   @map("block_hash")
+  /// Filled per unique block within a fetched range, not per event and not per block
+  /// scanned — see PLAN.md's "backfill timestamp batching" note.
+  blockTimestamp  DateTime @map("block_timestamp")
+  txHash          String   @map("tx_hash")
+  logIndex        Int      @map("log_index")
+  /// Decoded, ABI-typed args. BigInt-valued fields are serialized as decimal strings —
+  /// never as JS numbers, which lose precision above Number.MAX_SAFE_INTEGER.
+  args            Json
+  rawTopics       String[] @map("raw_topics")
+  rawData         String   @map("raw_data")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@unique([chainId, txHash, logIndex], name: "chainId_txHash_logIndex")
+  @@index([chainId, contractAddress, eventName, blockNumber])
+  @@index([chainId, blockNumber])
+  @@map("events")
+}
+
+/// A point-in-time read of contract state via multicall (totalStaked, pool params,
+/// owner, ...). One row per snapshot tick per contract.
+model StateSnapshot {
+  id              BigInt   @id @default(autoincrement())
+  chainId         BigInt   @map("chain_id")
+  contractAddress String   @map("contract_address")
+  blockNumber     BigInt   @map("block_number")
+  blockTimestamp  DateTime @map("block_timestamp")
+  data            Json
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@index([chainId, contractAddress, blockNumber(sort: Desc)])
+  @@map("state_snapshots")
+}
+
+/// Per-contract event subscription for a Telegram chat.
+model TelegramSubscription {
+  id              BigInt   @id @default(autoincrement())
+  chatId          BigInt   @map("chat_id")
+  chainId         BigInt   @map("chain_id")
+  contractAddress String   @map("contract_address")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@unique([chatId, chainId, contractAddress])
+  @@map("telegram_subscriptions")
+}
+
+/// Separate opt-in from TelegramSubscription: admin-action alerts (owner change, pause,
+/// large withdrawals) for a contract, independent of whether the chat also subscribed
+/// to that contract's regular events.
+model TelegramAdminAlert {
+  id              BigInt   @id @default(autoincrement())
+  chatId          BigInt   @map("chat_id")
+  chainId         BigInt   @map("chain_id")
+  contractAddress String   @map("contract_address")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@unique([chatId, chainId, contractAddress])
+  @@map("telegram_admin_alerts")
+}
+
+/// Per-chat delivery cursor for the notifier's polling outbox. Initialized to the
+/// current MAX(events.id) when a subscription is created (never zero) so a new
+/// subscriber never receives backfilled history.
+model TelegramNotifyCursor {
+  chatId      BigInt @id @map("chat_id")
+  lastEventId BigInt @map("last_event_id")
+
+  @@map("telegram_notify_cursor")
+}
