@@ -1,0 +1,56 @@
+{
+  "name": "evm-event-monitor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Config-driven EVM event indexer with reorg handling, multichain cursors, a REST API and a Telegram bot.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev:indexer": "tsx watch src/run-indexer.ts",
+    "dev:api": "tsx watch src/run-api.ts",
+    "dev:bot": "tsx watch src/run-bot.ts",
+    "start:indexer": "node dist/run-indexer.js",
+    "start:api": "node dist/run-api.js",
+    "start:bot": "node dist/run-bot.js",
+    "lint": "eslint .",
+    "format": "prettier --check .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run test/unit",
+    "test:watch": "vitest test/unit",
+    "test:coverage": "vitest run test/unit --coverage",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate deploy",
+    "prisma:migrate:dev": "prisma migrate dev",
+    "fetch-abi": "tsx scripts/fetch-abi.ts",
+    "compute-withdraw-threshold": "tsx scripts/compute-withdraw-threshold.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.3.1",
+    "dotenv": "^16.4.7",
+    "ethers": "^6.13.5",
+    "fastify": "^5.2.1",
+    "pino": "^9.6.0",
+    "telegraf": "^4.16.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.20.0",
+    "@types/node": "^22.13.4",
+    "@typescript-eslint/eslint-plugin": "^8.24.0",
+    "@typescript-eslint/parser": "^8.24.0",
+    "@vitest/coverage-v8": "^3.0.5",
+    "eslint": "^9.20.1",
+    "eslint-config-prettier": "^10.0.1",
+    "globals": "^17.12.0",
+    "pino-pretty": "^13.0.0",
+    "prettier": "^3.5.1",
+    "prisma": "^6.3.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.5"
+  }
+}
