@@ -159,12 +159,15 @@ export class SyncLoop {
       return { mode: 'live', hasMoreWork: true, eventsInserted: 0 };
     }
 
-    const logs = await withRetry(() =>
-      this.provider.getLogs({
-        address: this.addresses,
-        fromBlock: Number(from),
-        toBlock: Number(to),
-      }),
+    // Routed through the adaptive fetcher, not a raw provider.getLogs — LIVE-mode
+    // ranges are normally tiny (bounded by confirmations+buffer), but some
+    // providers reject even a few-thousand-block range on their free tier, and a
+    // large backfillBufferBlocks config (e.g. a chain with slower finality)
+    // could make this range wide enough to hit that limit.
+    const logs = await this.rangeFetcher.fetchLogs(
+      { address: this.addresses },
+      Number(from),
+      Number(to),
     );
     const timestamps = new Map(headers.map((b) => [b.number, new Date(b.timestamp * 1000)]));
     const rows = decodeLogs(logs, this.runtimes, chainId, timestamps);

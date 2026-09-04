@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  NODE_VERSION: 22
+
+jobs:
+  lint:
+    name: lint + typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      # tsc needs @prisma/client's generated types, even for files that only
+      # import a type from a repo module that itself imports from that package.
+      - run: npx prisma generate
+      - run: npm run lint
+      - run: npm run typecheck
+
+  unit:
+    name: unit tests + coverage gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      # Unit tests never touch a database (see PLAN.md's testing strategy) — the
+      # ≥80% gate here is deliberately scoped to them alone, not diluted by
+      # whether an anvil fork happened to be reachable.
+      - run: npm run test:coverage
+      - uses: codecov/codecov-action@v4
+        with:
+          files: ./coverage/lcov.info
+          fail_ci_if_error: false
+
+  integration:
+    name: integration tests (real anvil fork + Postgres)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: evm_monitor
+          POSTGRES_PASSWORD: evm_monitor
+          POSTGRES_DB: evm_monitor_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U evm_monitor"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://evm_monitor:evm_monitor@localhost:5432/evm_monitor_test
+      # Primary path: the MAINNET_RPC_URL secret (set it in repo settings for a
+      # reliable archive-capable provider). If it's unset — e.g. a fork without
+      # secrets configured — test/integration/helpers/anvil.ts falls back to a
+      # public endpoint, so this job still runs rather than being skipped. Every
+      # fork test pins a fixed block number for determinism either way.
+      MAINNET_RPC_URL: ${{ secrets.MAINNET_RPC_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx prisma migrate deploy
+      - run: npm run test:integration
+
+  gitleaks:
+    name: gitleaks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
