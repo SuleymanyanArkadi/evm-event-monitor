@@ -36,9 +36,18 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx prisma generate
-      # Unit tests never touch a database (see PLAN.md's testing strategy) — the
-      # ≥80% gate here is deliberately scoped to them alone, not diluted by
-      # whether an anvil fork happened to be reachable.
+      # This gate is scoped to 9 specific files in vitest.config.ts, not
+      # src/**/*.ts — that's a deliberate split, not an exclusion of anything
+      # inconvenient. Those 9 are the modules meant to be unit-tested (pure or
+      # provider-mockable logic: chunking, retry classification, deploy-block
+      # search, reorg walk-back, event decoding, bot alert rules/formatting).
+      # Everything else in src/ — DB repos, API routes, bot commands, the
+      # sync/snapshot loops' orchestration, entrypoints — is thin wiring
+      # around Postgres/RPC/Telegram, and is covered by the `integration` job
+      # below instead, against a real DB and a real anvil fork. See
+      # docs/testing.md's "two levels of testing" section, and the
+      # `full-coverage` step in the `integration` job for the real,
+      # ungated number across the whole src/ tree.
       - run: npm run test:coverage
       - uses: codecov/codecov-action@v4
         with:
@@ -81,6 +90,14 @@ jobs:
       - run: npx prisma generate
       - run: npx prisma migrate deploy
       - run: npm run test:integration
+      # Informational only, never gates: the real total, across unit +
+      # integration together, over the whole src/ tree — not the scoped
+      # number the `unit` job's gate reports. Only meaningful to run here,
+      # where both a database and anvil are available. `continue-on-error`
+      # because a flaky external RPC failing one integration test shouldn't
+      # turn this log line red.
+      - run: npm run test:coverage:full
+        continue-on-error: true
 
   gitleaks:
     name: gitleaks

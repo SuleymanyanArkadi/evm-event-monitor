@@ -23,6 +23,7 @@
     "test:watch": "vitest test/unit",
     "test:coverage": "vitest run test/unit --coverage",
     "test:integration": "vitest run --config vitest.integration.config.ts",
+    "test:coverage:full": "vitest run --config vitest.full-coverage.config.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate deploy",
     "prisma:migrate:dev": "prisma migrate dev",

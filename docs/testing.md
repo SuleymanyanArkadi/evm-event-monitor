@@ -21,14 +21,42 @@ logic that's genuinely pure or provider-mockable:
   (including a near-`uint256`-max `BigInt` comparison) and message formatting.
 - `common/json.test.ts` — the BigInt-safe JSON serializer.
 
-The coverage gate (`vitest.config.ts`) is deliberately scoped to just these
-modules via an explicit `include` list, not `src/**/*.ts`. Everything else —
-DB repositories, API routes, bot commands, the sync/snapshot loops'
-orchestration, entrypoints — is thin wiring around Postgres/RPC/Telegram and
-is covered by the integration suite instead. A directory-wide coverage target
-would either force testing that wiring twice or silently lower the bar with
-excludes; scoping the _include_ list keeps 80% meaningful for what it
-actually gates.
+### Two levels of testing, and what the coverage gate actually gates
+
+This repo has two kinds of test, deliberately covering different things:
+
+1. **Deterministic logic** (the modules listed above) — pure functions or
+   functions that only need a mocked provider/context. Fast, no external
+   dependencies, safe to gate strictly.
+2. **Everything that talks to Postgres, RPC, or Telegram** — DB repositories,
+   API routes, bot commands, the sync/snapshot loops' orchestration,
+   entrypoints. This is thin wiring around external systems; the thing worth
+   asserting about it is "does it work against the real thing," which is
+   exactly what the integration suite does, against a real DB and a real
+   anvil fork.
+
+The coverage gate (`vitest.config.ts`) is scoped to just the first group, via
+an explicit `include` list of 9 files — not `src/**/*.ts`. This is a
+deliberate split, not an exclusion of anything inconvenient: a directory-wide
+gate would either force testing the second group's wiring twice (once for
+correctness via integration tests, once to satisfy a line-coverage number
+that doesn't actually verify wiring correctness) or silently lower the bar
+with excludes. Scoping the _include_ list instead keeps 80% meaningful for
+exactly what it gates — the same reasoning `.github/workflows/ci.yml`
+restates directly above the gate step, since that's the file someone
+auditing "is this metric legit" would actually open.
+
+To see the real, total number — everything above, unit and integration
+tests combined, across the whole `src/` tree, gate-free — run
+`npm run test:coverage:full` (needs Postgres + anvil, same as the
+integration suite; CI runs it as an extra, non-gating step in the
+`integration` job and prints it to the log). One thing worth knowing if you
+ever touch `vitest.full-coverage.config.ts`: a `coverage` block in a vitest
+config does nothing by itself — without `enabled: true` (or a `--coverage`
+CLI flag, which `npm run test:coverage` gets via its script definition but
+this config doesn't), coverage collection silently never turns on at all.
+Found that one the hard way, after a long detour that looked like a
+`reportOnFailure`-vs-parallelism bug and wasn't.
 
 ## Integration (`npm run test:integration`)
 
