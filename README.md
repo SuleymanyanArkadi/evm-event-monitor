@@ -100,6 +100,41 @@ decoding real chain data — not a round number picked for the demo. Re-run it
 against current history to update the value as the contract's usage pattern
 changes.
 
+## Notes from running this against a real chain
+
+- **`liveStep` bypassed the adaptive range fetcher.** LIVE-mode ranges are
+  normally tiny (bounded by `confirmations + backfillBufferBlocks`), so its
+  log fetch used a raw `provider.getLogs()` call instead of going through
+  `AdaptiveRangeFetcher` like backfill does. Against a provider that rejects
+  a too-wide `eth_getLogs` range, that call would get classified as
+  retryable rather than "shrink and retry," so the sync loop would just keep
+  retrying the identical too-wide range forever — stuck, not crashed, easy
+  to miss under normal log noise. Fixed by routing it through
+  `AdaptiveRangeFetcher.fetchLogs()`: [`syncLoop.ts`](src/indexer/syncLoop.ts),
+  [`57e11af`](https://github.com/SuleymanyanArkadi/evm-event-monitor/commit/57e11af).
+- **A different free RPC tier's range cap wasn't even recognized as a range
+  cap.** blastapi.io's free plan caps `eth_getLogs` at 10 blocks and phrases
+  the rejection as plain prose ("up to a 10 block range"), matching none of
+  the existing "range too large" detection patterns — so it retried with
+  backoff instead of shrinking, 5 slow rounds before failing instead of one
+  fast one: [`retry.ts`](src/chain/retry.ts),
+  [`f97cc7f`](https://github.com/SuleymanyanArkadi/evm-event-monitor/commit/f97cc7f).
+- **drpc.org's free plan rejects `eth_getLogs` ranges over 10,000 blocks** —
+  found while running the withdrawal-threshold analysis, which is why
+  `compute-withdraw-threshold.ts`'s chunk size is 10,000, not the 50,000
+  it started at.
+- **Etherscan's API is v2-only now and requires a key** (no more anonymous
+  access) — `fetch-abi.ts`'s Blockscout fallback isn't decorative; every
+  ABI actually shipped in this repo was fetched through it.
+- **Blockscout's free RPC proxy rejects `eth_getBalance` at historical block
+  numbers** (only `"latest"` works), which makes it unusable for anvil
+  forking regardless of `eth_getLogs` support — found trying to use it as
+  a fork source before switching to drpc.org.
+- **ethers v6 caches `getBlockNumber()` for ~250ms by default.** Invisible
+  at real block times, but broke a reorg-simulation test that mines a block
+  and immediately checks the head — fixed with `cacheTimeout: -1` in
+  `providerFactory.ts`.
+
 ## Testing
 
 `npm test` (fast, no external dependencies) and `npm run test:integration`
