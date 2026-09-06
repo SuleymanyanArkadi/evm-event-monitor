@@ -71,6 +71,15 @@ describe('isRangeTooLargeError', () => {
     expect(isRangeTooLargeError(new Error('block range is too large'))).toBe(true);
     expect(isRangeTooLargeError(new Error('block range exceeds maximum'))).toBe(true);
     expect(isRangeTooLargeError(new Error('eth_getLogs range limit exceeded'))).toBe(true);
+    // blastapi.io's actual free-tier message, found by running against it —
+    // no "limit"/"exceeds"/"too large" wording at all, just a stated cap.
+    expect(
+      isRangeTooLargeError(
+        new Error(
+          'You can make eth_getLogs requests with up to a 10 block range. Based on your parameters, this block range should work: [0xfac40b, 0xfac414]',
+        ),
+      ),
+    ).toBe(true);
   });
 
   it('matches the -32005 JSON-RPC error code convention', () => {

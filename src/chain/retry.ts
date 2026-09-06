@@ -22,6 +22,13 @@ const RANGE_TOO_LARGE_PATTERNS = [
   /range.*limit/i,
   /more than \d+ results/i,
   /response size (exceeded|too large)/i,
+  // e.g. blastapi: "You can make eth_getLogs requests with up to a 10 block
+  // range." — found by actually hitting it: ethers wraps this as its generic
+  // UNKNOWN_ERROR code, which withRetry otherwise treats as retryable, so
+  // without this pattern the fetcher burned through 5 rounds of exponential
+  // backoff on an identical, never-going-to-succeed request before finally
+  // giving up, instead of shrinking the chunk immediately.
+  /\d+[\s,]*block range/i,
 ];
 
 function messageOf(err: unknown): string {
