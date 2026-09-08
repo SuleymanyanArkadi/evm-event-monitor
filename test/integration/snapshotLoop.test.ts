@@ -58,7 +58,7 @@ describe('SnapshotLoop (real anvil fork, real TPYStaking state)', () => {
   beforeAll(async () => {
     anvil = await startAnvil({ port: 8653, forkBlockNumber: FORK_BLOCK });
     provider = new JsonRpcProvider(anvil.rpcUrl, 1, { staticNetwork: true, cacheTimeout: -1 });
-  }, 30_000);
+  }, 60_000);
 
   afterAll(async () => {
     await anvil.stop();

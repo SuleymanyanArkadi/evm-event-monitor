@@ -74,10 +74,13 @@ jobs:
     env:
       DATABASE_URL: postgresql://evm_monitor:evm_monitor@localhost:5432/evm_monitor_test
       # Primary path: the MAINNET_RPC_URL secret (set it in repo settings for a
-      # reliable archive-capable provider). If it's unset — e.g. a fork without
-      # secrets configured — test/integration/helpers/anvil.ts falls back to a
-      # public endpoint, so this job still runs rather than being skipped. Every
-      # fork test pins a fixed block number for determinism either way.
+      # reliable archive-capable provider — free public endpoints have each
+      # shown their own limits or outages, see README's "Notes from running
+      # this against a real chain"). If it's unset — e.g. a fork without
+      # secrets configured — test/integration/helpers/anvil.ts races a short
+      # list of public fallbacks instead, so this job still runs rather than
+      # being skipped. Every fork test pins a fixed block number for
+      # determinism either way.
       MAINNET_RPC_URL: ${{ secrets.MAINNET_RPC_URL }}
     steps:
       - uses: actions/checkout@v4
@@ -106,6 +109,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
+      # v2 failed outright here (not a leak — the same full-history scan
+      # passes locally via the plain `gitleaks detect` CLI); v2 is also
+      # flagged by GitHub as targeting the now-deprecated Node 20 runtime.
+      # v3 is gitleaks' own current documented version. GITLEAKS_LICENSE is
+      # only required for organization-owned repos, not personal accounts
+      # like this one, so it's not set here.
+      - uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

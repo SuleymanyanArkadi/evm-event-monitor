@@ -70,9 +70,14 @@ Requires:
 - A running Postgres reachable via `DATABASE_URL` (`docker compose up postgres`
   works, or any local instance).
 - `MAINNET_RPC_URL` — optional locally; `test/integration/helpers/anvil.ts`
-  falls back to a public endpoint if unset. CI uses the `MAINNET_RPC_URL`
-  repo secret as the primary path for the same reason a paid/reliable
-  provider beats a public one for a scheduled job.
+  otherwise races a short list of public fallbacks and forks from whichever
+  answers a real `eth_getLogs` call first (checked concurrently, each on a
+  bounded timeout, so an unreachable candidate can't stall the others). CI
+  uses the `MAINNET_RPC_URL` repo secret as the primary path regardless — a
+  paid/reliable provider still beats racing public ones for a scheduled job,
+  and every public fallback tried so far has its own free-tier limits or
+  intermittent outages (see README's "Notes from running this against a
+  real chain").
 
 ```bash
 docker compose up -d postgres

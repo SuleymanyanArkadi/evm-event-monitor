@@ -49,7 +49,7 @@ describe('SyncLoop LIVE mode reorg handling (real anvil, snapshot/revert)', () =
     anvil = await startAnvil({ port: 8649, forkBlockNumber: FORK_BLOCK });
     provider = new JsonRpcProvider(anvil.rpcUrl, 1, { staticNetwork: true, cacheTimeout: -1 });
     await provider.send('evm_setAutomine', [false]);
-  }, 30_000);
+  }, 60_000);
 
   afterAll(async () => {
     await anvil.stop();

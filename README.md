@@ -134,6 +134,15 @@ changes.
   at real block times, but broke a reorg-simulation test that mines a block
   and immediately checks the head — fixed with `cacheTimeout: -1` in
   `providerFactory.ts`.
+- **CI's first real run failed on the drpc.org fallback**, the same routing
+  outage from development — a single public endpoint just isn't reliable
+  enough for a scheduled job. `test/integration/helpers/anvil.ts` now races
+  three public fallbacks concurrently and forks from whichever answers
+  first, rather than trying one and giving up. Building that surfaced two
+  more bugs in the health check itself: an unbounded request could hang past
+  the test's own timeout, and checking with no address filter tripped an
+  unrelated "too many results" limit on a busy contract instead of the
+  block-range limit it was meant to catch.
 
 ## Testing
 
