@@ -3,7 +3,7 @@ import type { ContractConfig } from '../config/types.js';
 
 /**
  * Resolves the block a contract was deployed at. Config-supplied `deployBlock` is
- * the primary path (see PLAN.md — taken from Etherscan, not guessed); this binary
+ * the primary path (taken from Etherscan, not guessed); this binary
  * search over eth_getCode is only the fallback for a contract configured without
  * one, e.g. someone adding a new contract without looking up its deploy block yet.
  */

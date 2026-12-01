@@ -25,7 +25,7 @@ export function buildContractRuntimes(contracts: ContractConfig[]): Map<string, 
 
 /** One eth_getBlock per *distinct* block number present in `logs`, batched
  * concurrently (ethers coalesces same-tick calls into one JSON-RPC batch) — see
- * PLAN.md's "backfill timestamp batching" note. Cost scales with how many blocks
+ * docs/architecture.md's "Block timestamps" section. Cost scales with how many blocks
  * actually contained a matching event, never with the size of the range scanned. */
 export async function fetchBlockTimestamps(
   provider: JsonRpcProvider,

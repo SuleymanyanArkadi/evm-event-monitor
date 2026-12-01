@@ -7,8 +7,7 @@
  * This is deliberately a simple, direct getLogs loop rather than reusing the
  * indexer's AdaptiveRangeFetcher/retry machinery: it's a manual, one-time analysis
  * tool run against a single contract's full history, not a long-running service —
- * pulling in that machinery here would be exactly the kind of premature abstraction
- * PLAN.md argues against.
+ * pulling in that machinery here would be premature abstraction.
  *
  * Usage: MAINNET_RPC_URL=... tsx scripts/compute-withdraw-threshold.ts
  */

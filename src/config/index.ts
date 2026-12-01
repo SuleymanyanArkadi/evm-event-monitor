@@ -1,6 +1,15 @@
+import { getAddress } from 'ethers';
 import { chains } from './chains.js';
-import { contracts } from './contracts.example.js';
+import { contracts as rawContracts } from './contracts.example.js';
 import type { ChainConfig, ContractConfig } from './types.js';
+
+// Stored rows and API filters compare addresses as exact strings, so every address
+// is converted to its checksum form once, here. getAddress also rejects typos in a
+// mixed-case address.
+const contracts: ContractConfig[] = rawContracts.map((c) => ({
+  ...c,
+  address: getAddress(c.address),
+}));
 
 function validate(): void {
   const chainIds = new Set(chains.map((c) => c.chainId));

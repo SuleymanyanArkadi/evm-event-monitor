@@ -1,7 +1,7 @@
 # Testing
 
-Two suites, deliberately different in kind — see `PLAN.md`'s testing
-strategy section for the reasoning.
+Two suites, deliberately different in kind — unit tests for pure logic,
+integration tests for everything that touches a real system.
 
 ## Unit (`npm test`, `npm run test:coverage`)
 

@@ -1,7 +1,7 @@
 import type { EnvKey } from './env.js';
 
 /** One blockchain the indexer talks to. Confirmations/buffer define the BACKFILL→LIVE
- * boundary — see PLAN.md ("Reorgs — two explicit modes"). */
+ * boundary — see docs/architecture.md ("BACKFILL and LIVE modes"). */
 export interface ChainConfig {
   chainId: number;
   name: string;

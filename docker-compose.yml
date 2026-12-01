@@ -52,7 +52,7 @@ services:
   # Opt-in: `docker compose --profile bot up` (or `docker compose up` with
   # COMPOSE_PROFILES=bot). Left out of the default `docker compose up` so anyone
   # reading the repo can see it running without first getting a Telegram bot
-  # token — see PLAN.md's docker-compose profiles decision.
+  # token.
   bot:
     build:
       context: .

@@ -29,6 +29,9 @@ const RANGE_TOO_LARGE_PATTERNS = [
   // backoff on an identical, never-going-to-succeed request before finally
   // giving up, instead of shrinking the chunk immediately.
   /\d+[\s,]*block range/i,
+  // drpc.org free plan: "ranges over 100 blocks are not supported on free plan",
+  // returned as HTTP 400, which ethers reports as a retryable SERVER_ERROR.
+  /ranges? over \d+ blocks/i,
 ];
 
 function messageOf(err: unknown): string {

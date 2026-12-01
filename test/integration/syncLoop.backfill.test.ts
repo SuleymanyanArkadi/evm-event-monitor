@@ -8,7 +8,7 @@ import { resetDb } from './helpers/db.js';
 import { startAnvil, type AnvilInstance } from './helpers/anvil.js';
 
 // Forked just past a real, known Unstake event on mainnet TPYStaking (block
-// 16461495 — see PLAN.md/config comments), so backfill has real history to find.
+// 16461495 — see config comments), so backfill has real history to find.
 const FORK_BLOCK = 16_480_000;
 const DEPLOY_BLOCK = 16_434_187;
 const CHAIN_ID = 1n;

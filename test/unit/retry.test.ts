@@ -91,3 +91,12 @@ describe('isRangeTooLargeError', () => {
     expect(isRangeTooLargeError(new Error('invalid address'))).toBe(false);
   });
 });
+
+describe('isRangeTooLargeError: drpc free plan', () => {
+  it('treats the free-plan range cap as "shrink the range", not as a transient error', () => {
+    const err = new Error(
+      'server response 400 Bad Request: "ranges over 100 blocks are not supported on free plan"',
+    );
+    expect(isRangeTooLargeError(err)).toBe(true);
+  });
+});

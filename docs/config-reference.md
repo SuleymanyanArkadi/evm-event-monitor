@@ -2,23 +2,23 @@
 
 Config is the source of truth for which chains and contracts exist — the
 database only stores what's been _observed_ (events, snapshots, cursors). See
-[`PLAN.md`](../PLAN.md) for the full rationale. This file documents every
+[`architecture.md`](architecture.md) for the full rationale. This file documents every
 field; [`README.md`](../README.md#adding-your-own-contract) has the short
 "add a contract in four steps" version.
 
 ## `ChainConfig` (`src/config/chains.ts`)
 
-| Field                  | Type     | Meaning                                                                                                                                                                   |
-| ---------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `chainId`              | `number` | EVM chain id.                                                                                                                                                             |
-| `name`                 | `string` | Label used in logs.                                                                                                                                                       |
-| `rpcUrlEnv`            | `EnvKey` | Name of the env var holding this chain's RPC URL — resolved lazily, so the API/bot processes never need it.                                                               |
-| `confirmations`        | `number` | Blocks to wait before a block is treated as final.                                                                                                                        |
-| `backfillBufferBlocks` | `number` | Extra margin beyond `confirmations` before LIVE-mode hash tracking starts — see [PLAN.md's BACKFILL/LIVE section](../PLAN.md#how-each-required-guarantee-is-implemented). |
-| `maxBlockRange`        | `number` | Starting `eth_getLogs` chunk size; `AdaptiveRangeFetcher` shrinks/grows from here.                                                                                        |
-| `pollIntervalMs`       | `number` | How often the sync loop polls for a new head once caught up.                                                                                                              |
-| `snapshotIntervalMs`   | `number` | How often the multicall state-snapshot loop runs.                                                                                                                         |
-| `multicallAddress`     | `string` | Multicall3 deployment on this chain — `0xcA11bde05977b3631167028862bE2a173976CA11` on nearly every EVM chain.                                                             |
+| Field                  | Type     | Meaning                                                                                                                                             |
+| ---------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `chainId`              | `number` | EVM chain id.                                                                                                                                       |
+| `name`                 | `string` | Label used in logs.                                                                                                                                 |
+| `rpcUrlEnv`            | `EnvKey` | Name of the env var holding this chain's RPC URL — resolved lazily, so the API/bot processes never need it.                                         |
+| `confirmations`        | `number` | Blocks to wait before a block is treated as final.                                                                                                  |
+| `backfillBufferBlocks` | `number` | Extra margin beyond `confirmations` before LIVE-mode hash tracking starts — see [BACKFILL and LIVE modes](architecture.md#backfill-and-live-modes). |
+| `maxBlockRange`        | `number` | Starting `eth_getLogs` chunk size; `AdaptiveRangeFetcher` shrinks/grows from here.                                                                  |
+| `pollIntervalMs`       | `number` | How often the sync loop polls for a new head once caught up.                                                                                        |
+| `snapshotIntervalMs`   | `number` | How often the multicall state-snapshot loop runs.                                                                                                   |
+| `multicallAddress`     | `string` | Multicall3 deployment on this chain — `0xcA11bde05977b3631167028862bE2a173976CA11` on nearly every EVM chain.                                       |
 
 ## `ContractConfig` (`src/config/contracts.example.ts`)
 

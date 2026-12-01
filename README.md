@@ -1,36 +1,59 @@
 # EVM Event Monitor
 
 [![CI](https://github.com/SuleymanyanArkadi/evm-event-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/SuleymanyanArkadi/evm-event-monitor/actions/workflows/ci.yml)
-[![codecov](https://codecov.io/gh/SuleymanyanArkadi/evm-event-monitor/graph/badge.svg)](https://codecov.io/gh/SuleymanyanArkadi/evm-event-monitor)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A config-driven off-chain indexer for EVM smart contract events: backfills
-history, follows the chain live, keeps periodic state snapshots via
-Multicall3, and serves it all through a REST API and a Telegram bot. Plenty
-of indexers exist; what this repository is actually for is showing the
-unglamorous parts done properly — reorg handling, idempotent reprocessing,
-restart recovery, RPC rate limits, multichain, and finality — against a real
-deployed contract's real history, not mocks. The shipped example
-(`TPYStaking`) is config, not a hardcoded assumption; see
-[Adding your own contract](#adding-your-own-contract).
+**Know what happens in your smart contract without watching a block explorer.**
+This service collects your contract's events into your own database and delivers
+them through a REST API and Telegram alerts. It is built to survive the things
+that usually cause missing or duplicate data: chain reorganizations, restarts
+and RPC provider limits.
+
+<!-- Demo GIF: save it as docs/demo.gif, then uncomment the next line. -->
+<!-- ![Demo](docs/demo.gif) -->
+
+## What problem it solves
+
+- A DeFi, staking or token project needs its on-chain activity in a database for
+  a dashboard, report or backend.
+- A team wants a Telegram message when an admin action or a large withdrawal
+  happens.
+- An existing script misses events or records them twice.
+
+## Features
+
+- Backfills the full history, then follows the chain live
+- Rolls back and re-indexes after a chain reorganization
+- Resumes where it stopped after a restart, without duplicates
+- Adapts to the `eth_getLogs` limits of free and paid RPC providers
+- Periodic snapshots of contract state (Multicall3)
+- REST API with filters and pagination
+- Telegram bot with per-contract subscriptions and admin alerts
+- Configured per contract: no code changes to add your own
+
+**Stack:** TypeScript, Node.js, ethers v6, PostgreSQL, Prisma, Fastify,
+Telegraf, Docker. The shipped example indexes a real staking contract on
+Ethereum mainnet.
 
 ## Quick start
 
 ```bash
 cp .env.example .env
-# edit .env: set MAINNET_RPC_URL to any provider (Alchemy, Infura, a public node, your own)
+# edit .env: set MAINNET_RPC_URL (Alchemy, Infura, your own node, ...)
 docker compose up
 ```
 
 This brings up Postgres, applies migrations, and starts the indexer and REST
-API — no Telegram token required. Within a few seconds:
+API — no Telegram token required. The provider must serve historical
+`eth_getLogs`; some free public endpoints refuse it or allow only very small
+ranges, which makes the first backfill slow. Check progress with:
 
 ```bash
 curl localhost:3000/health
 # {"status":"ok","db":"ok","chains":[{"chainId":1,"name":"ethereum","lastBlock":"...","caughtUp":false,...}]}
 
 curl "localhost:3000/events?contractAddress=0x3eeEe941402D2455926c3230dc2F1626a9E50cdA&limit=5"
-# real, decoded TPYStaking events, backfilled from mainnet as they're indexed
+# real, decoded TPYStaking events; empty until the backfill reaches the first one
 ```
 
 The Telegram bot is a separate, opt-in profile — it only starts if you ask
@@ -43,14 +66,14 @@ docker compose --profile bot up
 
 ## What's actually proved here
 
-| Guarantee            | Implemented in                                                                                                                                                                                 | Proved by                                                                                                                                                                                                                                                                                                                                                               |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Reorgs**           | [`indexer/syncLoop.ts`](src/indexer/syncLoop.ts) (`checkContinuity`, `rollbackToAncestor`, the BACKFILL/LIVE split), [`indexer/reorg.ts`](src/indexer/reorg.ts) (`findCommonAncestor`)         | [`reorg.test.ts`](test/unit/reorg.test.ts) (walk-back algorithm) + [`syncLoop.reorg.test.ts`](test/integration/syncLoop.reorg.test.ts) — mines/snapshots/reverts/re-mines a **real** divergent block on an anvil fork and asserts rollback to the correct ancestor                                                                                                      |
-| **Idempotency**      | [`prisma/schema.prisma`](prisma/schema.prisma) (`events` unique on `chainId, txHash, logIndex`), [`db/eventsRepo.ts`](src/db/eventsRepo.ts) (`insertEvents`, `skipDuplicates`)                 | [`syncLoop.backfill.test.ts`](test/integration/syncLoop.backfill.test.ts) — reprocesses overlapping real mainnet history and asserts zero duplicate rows                                                                                                                                                                                                                |
-| **Restart recovery** | [`db/cursorRepo.ts`](src/db/cursorRepo.ts) — `tick()` always resumes from the persisted cursor, no in-memory state                                                                             | Same backfill test: the cursor is rewound mid-run (a simulated crash/restart) and correctly resumes                                                                                                                                                                                                                                                                     |
-| **RPC limits**       | [`chain/retry.ts`](src/chain/retry.ts) (backoff + error classification), [`chain/rangeFetcher.ts`](src/chain/rangeFetcher.ts) (`AdaptiveRangeFetcher`, shrinks/grows `eth_getLogs` chunk size) | [`retry.test.ts`](test/unit/retry.test.ts), [`rangeFetcher.test.ts`](test/unit/rangeFetcher.test.ts) — and validated for real: a free RPC tier's 10,000-block `eth_getLogs` cap surfaced during development and is what this code actually handles                                                                                                                      |
-| **Multichain**       | [`config/chains.ts`](src/config/chains.ts) (array of chains), one `SyncLoop` instance per chain with an independent cursor/mode, `chain_id` in every composite DB key                          | Structural today — every table and code path is chain-parameterized, exercised per-chain by the whole suite. A second _live_ chain (Arbitrum One) lands as a pure config diff once its address is confirmed — see [`chains.ts`](src/config/chains.ts)'s commented-out slot — at which point the cursor-independence test runs against two real networks, not a stand-in |
-| **Finality**         | [`config/types.ts`](src/config/types.ts) (`confirmations`, `backfillBufferBlocks`), `tick()`'s `caughtUp`/`finalTarget` computation — never processes past `head - confirmations`              | `syncLoop.reorg.test.ts` (`confirmations: 0` exercises the LIVE boundary directly), `syncLoop.backfill.test.ts` (asserts the final cursor lands exactly at `head - confirmations`)                                                                                                                                                                                      |
+| Guarantee            | Implemented in                                                                                                                                                                                 | Proved by                                                                                                                                                                                                                                                          |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Reorgs**           | [`indexer/syncLoop.ts`](src/indexer/syncLoop.ts) (`checkContinuity`, `rollbackToAncestor`, the BACKFILL/LIVE split), [`indexer/reorg.ts`](src/indexer/reorg.ts) (`findCommonAncestor`)         | [`reorg.test.ts`](test/unit/reorg.test.ts) (walk-back algorithm) + [`syncLoop.reorg.test.ts`](test/integration/syncLoop.reorg.test.ts) — mines/snapshots/reverts/re-mines a **real** divergent block on an anvil fork and asserts rollback to the correct ancestor |
+| **Idempotency**      | [`prisma/schema.prisma`](prisma/schema.prisma) (`events` unique on `chainId, txHash, logIndex`), [`db/eventsRepo.ts`](src/db/eventsRepo.ts) (`insertEvents`, `skipDuplicates`)                 | [`syncLoop.backfill.test.ts`](test/integration/syncLoop.backfill.test.ts) — reprocesses overlapping real mainnet history and asserts zero duplicate rows                                                                                                           |
+| **Restart recovery** | [`db/cursorRepo.ts`](src/db/cursorRepo.ts) — `tick()` always resumes from the persisted cursor, no in-memory state                                                                             | Same backfill test: the cursor is rewound mid-run (a simulated crash/restart) and correctly resumes                                                                                                                                                                |
+| **RPC limits**       | [`chain/retry.ts`](src/chain/retry.ts) (backoff + error classification), [`chain/rangeFetcher.ts`](src/chain/rangeFetcher.ts) (`AdaptiveRangeFetcher`, shrinks/grows `eth_getLogs` chunk size) | [`retry.test.ts`](test/unit/retry.test.ts), [`rangeFetcher.test.ts`](test/unit/rangeFetcher.test.ts) — and validated for real: a free RPC tier's 10,000-block `eth_getLogs` cap surfaced during development and is what this code actually handles                 |
+| **Multichain**       | [`config/chains.ts`](src/config/chains.ts) (array of chains), one `SyncLoop` instance per chain with an independent cursor/mode, `chain_id` in every composite DB key                          | Structural only: every table and code path is keyed by chain id. Ethereum mainnet is the only configured chain, so two live chains have not been tested                                                                                                            |
+| **Finality**         | [`config/types.ts`](src/config/types.ts) (`confirmations`, `backfillBufferBlocks`), `tick()`'s `caughtUp`/`finalTarget` computation — never processes past `head - confirmations`              | `syncLoop.reorg.test.ts` (`confirmations: 0` exercises the LIVE boundary directly), `syncLoop.backfill.test.ts` (asserts the final cursor lands exactly at `head - confirmations`)                                                                                 |
 
 ## Reference contract
 
@@ -79,7 +102,7 @@ Three processes share one image, one Prisma schema, one config module —
 The database only stores what's been _observed_; config (chains, contracts,
 what to index, alert rules) is never mirrored into it. Full rationale,
 including the database schema and why each guarantee is designed the way it
-is: [`PLAN.md`](PLAN.md).
+is: [`docs/architecture.md`](docs/architecture.md).
 
 ## Adding your own contract
 

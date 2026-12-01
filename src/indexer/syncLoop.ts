@@ -33,7 +33,7 @@ export interface TickResult {
  * cursor and mode. `tick()` does exactly one unit of work — one BACKFILL chunk, or
  * one LIVE-mode catch-up-to-head step — and persists it before returning, so a
  * crash between ticks loses at most the in-flight chunk, never more. See
- * PLAN.md's "Reorgs — two explicit modes" for the BACKFILL/LIVE design.
+ * docs/architecture.md's "BACKFILL and LIVE modes" for the BACKFILL/LIVE design.
  */
 export class SyncLoop {
   private readonly rangeFetcher: AdaptiveRangeFetcher;

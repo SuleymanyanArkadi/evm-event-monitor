@@ -1,3 +1,4 @@
+import { getAddress } from 'ethers';
 import type { FastifyInstance } from 'fastify';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../db/client.js';
@@ -72,7 +73,7 @@ export function registerEventsRoute(app: FastifyInstance): void {
 
       const where: Prisma.EventWhereInput = {};
       if (q.chainId) where.chainId = BigInt(q.chainId);
-      if (q.contractAddress) where.contractAddress = q.contractAddress;
+      if (q.contractAddress) where.contractAddress = getAddress(q.contractAddress.toLowerCase());
       if (q.eventName) where.eventName = q.eventName;
       if (q.fromBlock || q.toBlock) {
         where.blockNumber = {

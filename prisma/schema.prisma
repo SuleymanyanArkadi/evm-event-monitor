@@ -1,6 +1,6 @@
 // Config (src/config/*) is the source of truth for which chains/contracts exist.
 // This schema only stores what the indexer has *observed*: events, snapshots, cursors,
-// and Telegram subscriptions. See PLAN.md ("Database schema") for the full rationale.
+// and Telegram subscriptions. See docs/architecture.md ("Database schema") for the full rationale.
 
 generator client {
   provider = "prisma-client-js"
@@ -29,7 +29,7 @@ model IndexerCursor {
 
 /// Rolling window of recently processed block headers, used only in LIVE mode to detect
 /// reorgs via parentHash comparison. Pruned to `confirmations + buffer` blocks per chain —
-/// this is deliberately not a full block history (see PLAN.md, BACKFILL vs LIVE).
+/// this is deliberately not a full block history (see docs/architecture.md, BACKFILL and LIVE modes).
 model ProcessedBlock {
   chainId     BigInt   @map("chain_id")
   blockNumber BigInt   @map("block_number")
@@ -51,7 +51,7 @@ model Event {
   blockNumber     BigInt   @map("block_number")
   blockHash       String   @map("block_hash")
   /// Filled per unique block within a fetched range, not per event and not per block
-  /// scanned — see PLAN.md's "backfill timestamp batching" note.
+  /// scanned — see docs/architecture.md's "Block timestamps" section.
   blockTimestamp  DateTime @map("block_timestamp")
   txHash          String   @map("tx_hash")
   logIndex        Int      @map("log_index")

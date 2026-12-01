@@ -12,7 +12,7 @@ export default defineConfig({
       // search, reorg walk-back, event decoding, bot alert rules/formatting).
       // Everything else — DB repos, API routes, bot commands, the sync/snapshot
       // loops' orchestration, entrypoints — is deliberately covered by the
-      // integration suite against a real DB/anvil instead (see PLAN.md's testing
+      // integration suite against a real DB/anvil instead (see docs/testing.md's testing
       // strategy). Including those here would either force testing them twice
       // or silently lower the bar with directory-wide excludes; scoping the
       // *include* list keeps the 80% gate meaningful for what it actually gates.

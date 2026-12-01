@@ -6,7 +6,7 @@ import { chatIdOf, firstArg } from './args.js';
 
 /** Separate opt-in from /subscribe: admin-action and large-withdrawal alerts for
  * a contract, independent of whether the chat also subscribed to its regular
- * events — see PLAN.md. */
+ * events. */
 export async function handleAdminAlertsOn(ctx: Context): Promise<void> {
   const chatId = chatIdOf(ctx);
   if (chatId === null) return;

@@ -1,3 +1,4 @@
+import { getAddress } from 'ethers';
 import type { FastifyInstance } from 'fastify';
 import type { Prisma } from '@prisma/client';
 import { getLatestSnapshot, getSnapshotHistory } from '../../db/snapshotsRepo.js';
@@ -40,6 +41,10 @@ const historyQuerySchema = {
 const MAX_HISTORY_LIMIT = 100;
 const DEFAULT_HISTORY_LIMIT = 20;
 
+function toChecksum(address: string): string {
+  return getAddress(address.toLowerCase());
+}
+
 function serializeSnapshot(snapshot: {
   chainId: bigint;
   contractAddress: string;
@@ -64,7 +69,7 @@ export function registerStateRoute(app: FastifyInstance): void {
     { schema: { params: paramsSchema, querystring: querySchema } },
     async (request, reply) => {
       const chainId = BigInt(request.query.chainId);
-      const snapshot = await getLatestSnapshot(chainId, request.params.contractAddress);
+      const snapshot = await getLatestSnapshot(chainId, toChecksum(request.params.contractAddress));
       if (!snapshot) {
         reply.code(404);
         return { error: 'no snapshot recorded for this (chainId, contractAddress) yet' };
@@ -82,7 +87,11 @@ export function registerStateRoute(app: FastifyInstance): void {
         MAX_HISTORY_LIMIT,
         Math.max(1, Number(request.query.limit) || DEFAULT_HISTORY_LIMIT),
       );
-      const snapshots = await getSnapshotHistory(chainId, request.params.contractAddress, limit);
+      const snapshots = await getSnapshotHistory(
+        chainId,
+        toChecksum(request.params.contractAddress),
+        limit,
+      );
       return { snapshots: snapshots.map(serializeSnapshot) };
     },
   );

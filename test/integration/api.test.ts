@@ -70,6 +70,18 @@ describe('REST API (seeded Postgres, no chain/anvil needed)', () => {
       expect(body.nextCursor).toBeNull();
     });
 
+    it('matches contractAddress regardless of the letter case in the query', async () => {
+      await insertEvents([makeEvent()]);
+
+      const res = await app.inject({
+        method: 'GET',
+        url: `/events?contractAddress=${CONTRACT_A.toLowerCase()}`,
+      });
+
+      expect(res.statusCode).toBe(200);
+      expect(res.json().events).toHaveLength(1);
+    });
+
     it('paginates via cursor without skipping or repeating rows', async () => {
       await insertEvents(
         Array.from({ length: 5 }, (_, i) =>
@@ -126,6 +138,23 @@ describe('REST API (seeded Postgres, no chain/anvil needed)', () => {
       const body = res.json();
       expect(body.blockNumber).toBe('300');
       expect(body.data.totalStakes).toBe('999999999999999999');
+    });
+
+    it('accepts a lowercase address in the path', async () => {
+      await insertSnapshot({
+        chainId: CHAIN_ID,
+        contractAddress: CONTRACT_A,
+        blockNumber: 200n,
+        blockTimestamp: new Date('2024-01-01T00:00:00Z'),
+        data: {},
+      });
+
+      const url = `/state/${CONTRACT_A.toLowerCase()}`;
+      const latest = await app.inject({ method: 'GET', url: `${url}?chainId=1` });
+      const history = await app.inject({ method: 'GET', url: `${url}/history?chainId=1` });
+
+      expect(latest.statusCode).toBe(200);
+      expect(history.json().snapshots).toHaveLength(1);
     });
 
     it('404s when no snapshot has been recorded yet', async () => {

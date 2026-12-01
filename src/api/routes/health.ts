@@ -6,7 +6,7 @@ const STALE_MULTIPLIER = 3; // no update in 3x its own poll interval => flag as 
 
 /** GET /health — DB connectivity plus, per configured chain, the indexer's
  * cursor state. `caughtUp`/`lastBlock` come straight from indexer_cursor (the
- * API process holds no RPC provider of its own — see PLAN.md, only DATABASE_URL
+ * API process holds no RPC provider of its own — only DATABASE_URL
  * is required to run it). `stale` is a local, RPC-free proxy for "is the indexer
  * actually still ticking": no cursor update in `3x` that chain's own poll
  * interval means something's wrong, independent of what block it's stuck at. */

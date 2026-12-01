@@ -16,9 +16,8 @@ export const chains: ChainConfig[] = [
     snapshotIntervalMs: 60_000,
     multicallAddress: MULTICALL3_ADDRESS,
   },
-  // Arbitrum One goes here once TPYStaking's address on that chain is confirmed —
-  // same shape, different chainId/rpcUrlEnv/confirmations. Nothing else in the
-  // codebase changes; see PLAN.md ("Multichain").
+  // To add a second chain, uncomment this entry and add its contracts to
+  // contracts.example.ts — see docs/architecture.md ("Multichain").
   //
   // {
   //   chainId: 42161,

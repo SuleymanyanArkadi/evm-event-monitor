@@ -15,7 +15,7 @@ export interface AncestorLookup {
  * If it walks past the edge of what's tracked (stored hash is null — pruned out of
  * the confirmations+buffer window, or never LIVE-tracked), it stops and trusts that
  * height: a reorg deeper than the configured window is outside what this indexer
- * defends against (see PLAN.md — mainnet reorgs deeper than `confirmations` don't
+ * defends against (see docs/architecture.md; mainnet reorgs deeper than `confirmations` don't
  * happen in practice).
  */
 export async function findCommonAncestor(

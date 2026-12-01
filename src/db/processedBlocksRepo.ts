@@ -44,7 +44,7 @@ export async function deleteBlocksAbove(
   await client.processedBlock.deleteMany({ where: { chainId, blockNumber: { gt: blockNumber } } });
 }
 
-/** Keeps the LIVE-mode hash-tracking window bounded — see PLAN.md: this table is a
+/** Keeps the LIVE-mode hash-tracking window bounded — see docs/architecture.md: this table is a
  * rolling window, not a growing history. */
 export async function pruneBlocksBelow(
   chainId: bigint,

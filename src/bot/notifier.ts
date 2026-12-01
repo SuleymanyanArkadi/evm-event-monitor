@@ -20,8 +20,8 @@ function subscriptionKey(chainId: bigint, address: string): string {
 /**
  * Polling outbox: reads new events past each chat's cursor and pushes any that
  * match their subscriptions or admin alerts, then advances the cursor. Gated on
- * `indexer_cursor.caughtUp` per chain — see PLAN.md's "Notification correctness"
- * note — so events discovered by BACKFILL are never mistaken for live activity,
+ * `indexer_cursor.caughtUp` per chain — see docs/architecture.md's "Notifications"
+ * section — so events discovered by BACKFILL are never mistaken for live activity,
  * and a chat's own cursor (seeded at subscribe time — see notifyCursorRepo) means
  * a new subscriber never receives a contract's history either.
  */
